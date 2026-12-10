@@ -16,15 +16,15 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
     var isLoginSuccess by mutableStateOf(false)
         private set
 
-    fun login(username: String, password: String) {
-        if (username.isBlank() || password.isBlank()) {
+    fun login(email: String, password: String) {
+        if (email.isBlank() || password.isBlank()) {
             errorMessage = "Username dan password wajib diisi"
             return
         }
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
-            val result = authRepository.login(username.trim(), password)
+            val result = authRepository.login(email.trim(), password)
             isLoading = false
             result.onSuccess {
                 isLoginSuccess = true

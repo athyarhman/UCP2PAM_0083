@@ -4,7 +4,7 @@ import com.google.gson.annotations.SerializedName
 
 // --- AUTH ---
 data class LoginRequest(
-    val username: String,
+    val email: String,
     val password: String
 )
 
