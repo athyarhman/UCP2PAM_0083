@@ -3,45 +3,45 @@ package com.example.pamucp2
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.example.pamucp2.ui.theme.PAMUCP2Theme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.*
+import com.example.pamucp2.data.local.TokenManager
+import com.example.pamucp2.data.remote.RetrofitClient
+import com.example.pamucp2.data.repository.AuthRepository
+import com.example.pamucp2.data.repository.HewanRepository
+import com.example.pamucp2.ui.navigation.AppNavHost
+import com.example.pamucp2.viewmodel.AuthViewModel
+import com.example.pamucp2.viewmodel.HewanViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+
+        val tokenManager = TokenManager(applicationContext)
+        val apiService = RetrofitClient.create(tokenManager)
+        val authRepository = AuthRepository(apiService, tokenManager)
+        val hewanRepository = HewanRepository(apiService)
+
+        val authViewModel = AuthViewModel(authRepository)
+        val hewanViewModel = HewanViewModel(hewanRepository)
+
         setContent {
-            PAMUCP2Theme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
+            MaterialTheme {
+                var startRoute by remember { mutableStateOf<String?>(null) }
+
+                LaunchedEffect(Unit) {
+                    val savedToken = tokenManager.getToken()
+                    startRoute = if (!savedToken.isNullOrBlank()) "home" else "login"
+                }
+
+                startRoute?.let { route ->
+                    AppNavHost(
+                        startDestination = route,
+                        authViewModel = authViewModel,
+                        hewanViewModel = hewanViewModel
                     )
                 }
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    PAMUCP2Theme {
-        Greeting("Android")
     }
 }
