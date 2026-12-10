@@ -4,12 +4,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.pamucp2.viewmodel.HewanViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -25,6 +30,7 @@ fun FormScreen(
     var hargaText by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("tersedia") }
     var localValidationError by remember { mutableStateOf<String?>(null) }
+    var showDatePicker by remember { mutableStateOf(false) }
 
     LaunchedEffect(hewanId) {
         hewanViewModel.clearMessages()
@@ -41,6 +47,33 @@ fun FormScreen(
             tanggalLahir = existingHewan.tanggalLahir ?: ""
             hargaText = existingHewan.harga.toString()
             status = existingHewan.status
+        }
+    }
+
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { millis ->
+                        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                            timeZone = TimeZone.getTimeZone("UTC")
+                        }
+                        tanggalLahir = sdf.format(Date(millis))
+                    }
+                    showDatePicker = false
+                }) {
+                    Text("Pilih")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Batal")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
         }
     }
 
@@ -82,8 +115,13 @@ fun FormScreen(
             OutlinedTextField(
                 value = tanggalLahir,
                 onValueChange = { tanggalLahir = it },
-                label = { Text("Tanggal Lahir (YYYY-MM-DD, opsional)") },
+                label = { Text("Tanggal Lahir (YYYY-MM-DD)") },
                 placeholder = { Text("2025-05-12") },
+                trailingIcon = {
+                    IconButton(onClick = { showDatePicker = true }) {
+                        Icon(Icons.Default.DateRange, contentDescription = "Pilih Tanggal")
+                    }
+                },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )

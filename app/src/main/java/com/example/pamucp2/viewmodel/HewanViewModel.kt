@@ -19,12 +19,18 @@ class HewanViewModel(private val hewanRepository: HewanRepository) : ViewModel()
         private set
     var searchQuery by mutableStateOf("")
         private set
+    var selectedStatusFilter by mutableStateOf("semua")
+        private set
     var isLoading by mutableStateOf(false)
         private set
     var errorMessage by mutableStateOf<String?>(null)
         private set
     var successMessage by mutableStateOf<String?>(null)
         private set
+
+    val totalTernak: Int get() = allHewanList.size
+    val totalTersedia: Int get() = allHewanList.count { it.status.equals("tersedia", ignoreCase = true) }
+    val totalTerjual: Int get() = allHewanList.count { it.status.equals("terjual", ignoreCase = true) }
 
     fun loadAllHewan() {
         viewModelScope.launch {
@@ -33,7 +39,7 @@ class HewanViewModel(private val hewanRepository: HewanRepository) : ViewModel()
             hewanRepository.getAllHewan()
                 .onSuccess { list ->
                     allHewanList = list
-                    applySearchFilter(searchQuery)
+                    applyFilters()
                 }
                 .onFailure { errorMessage = it.message }
             isLoading = false
@@ -42,18 +48,22 @@ class HewanViewModel(private val hewanRepository: HewanRepository) : ViewModel()
 
     fun onSearchQueryChange(query: String) {
         searchQuery = query
-        applySearchFilter(query)
+        applyFilters()
     }
 
-    private fun applySearchFilter(query: String) {
-        filteredHewanList = if (query.isBlank()) {
-            allHewanList
-        } else {
-            allHewanList.filter {
-                it.nama.contains(query, ignoreCase = true) ||
-                        it.jenis.contains(query, ignoreCase = true) ||
-                        it.status.contains(query, ignoreCase = true)
-            }
+    fun onStatusFilterChange(status: String) {
+        selectedStatusFilter = status
+        applyFilters()
+    }
+
+    private fun applyFilters() {
+        filteredHewanList = allHewanList.filter { hewan ->
+            val matchStatus = selectedStatusFilter == "semua" ||
+                    hewan.status.equals(selectedStatusFilter, ignoreCase = true)
+            val matchQuery = searchQuery.isBlank() ||
+                    hewan.nama.contains(searchQuery, ignoreCase = true) ||
+                    hewan.jenis.contains(searchQuery, ignoreCase = true)
+            matchStatus && matchQuery
         }
     }
 
@@ -83,7 +93,7 @@ class HewanViewModel(private val hewanRepository: HewanRepository) : ViewModel()
             val request = HewanRequest(
                 nama = nama.trim(),
                 jenis = jenis.trim(),
-                tanggalLahir = tanggalLahir.trim().ifBlank { null },
+                tanggalLahir = formatTanggalIso(tanggalLahir),
                 harga = harga,
                 status = status
             )
@@ -113,7 +123,7 @@ class HewanViewModel(private val hewanRepository: HewanRepository) : ViewModel()
             val request = HewanRequest(
                 nama = nama.trim(),
                 jenis = jenis.trim(),
-                tanggalLahir = tanggalLahir.trim().ifBlank { null },
+                tanggalLahir = formatTanggalIso(tanggalLahir),
                 harga = harga,
                 status = status
             )
@@ -146,5 +156,19 @@ class HewanViewModel(private val hewanRepository: HewanRepository) : ViewModel()
     fun clearMessages() {
         errorMessage = null
         successMessage = null
+    }
+
+    private fun formatTanggalIso(raw: String): String? {
+        val clean = raw.trim()
+        if (clean.isBlank()) return null
+        val parts = clean.split("-")
+        return if (parts.size == 3) {
+            val year = parts[0].padStart(4, '0')
+            val month = parts[1].padStart(2, '0')
+            val day = parts[2].padStart(2, '0')
+            "$year-$month-$day"
+        } else {
+            clean
+        }
     }
 }
