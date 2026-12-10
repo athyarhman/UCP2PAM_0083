@@ -10,6 +10,7 @@ import com.example.pamucp2.ui.screens.DetailScreen
 import com.example.pamucp2.ui.screens.FormScreen
 import com.example.pamucp2.ui.screens.HomeScreen
 import com.example.pamucp2.ui.screens.LoginScreen
+import com.example.pamucp2.ui.screens.RegisterScreen
 import com.example.pamucp2.viewmodel.AuthViewModel
 import com.example.pamucp2.viewmodel.HewanViewModel
 
@@ -29,7 +30,18 @@ fun AppNavHost(
                     navController.navigate("home") {
                         popUpTo("login") { inclusive = true }
                     }
+                },
+                onNavigateToRegister = {
+                    navController.navigate("register")
                 }
+            )
+        }
+
+        composable("register") {
+            RegisterScreen(
+                authViewModel = authViewModel,
+                onRegisterSuccess = { navController.popBackStack() },
+                onNavigateToLogin = { navController.popBackStack() }
             )
         }
 

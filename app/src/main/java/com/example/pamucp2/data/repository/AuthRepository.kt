@@ -3,6 +3,7 @@ package com.example.pamucp2.data.repository
 import com.example.pamucp2.data.local.TokenManager
 import com.example.pamucp2.data.model.LoginRequest
 import com.example.pamucp2.data.model.LoginResponse
+import com.example.pamucp2.data.model.RegisterRequest
 import com.example.pamucp2.data.remote.ApiService
 import org.json.JSONObject
 
@@ -18,7 +19,21 @@ class AuthRepository(
                 tokenManager.saveSession(body.token, body.user.username)
                 Result.success(body)
             } else {
-                val errMsg = parseErrorMessage(response.errorBody()?.string(), "Username atau password salah")
+                val errMsg = parseErrorMessage(response.errorBody()?.string(), "Email atau password salah")
+                Result.failure(Exception(errMsg))
+            }
+        } catch (e: Exception) {
+            Result.failure(Exception("Gagal terhubung ke server: ${e.localizedMessage}"))
+        }
+    }
+
+    suspend fun register(username: String, email: String, password: String): Result<String> {
+        return try {
+            val response = apiService.register(RegisterRequest(username, email, password))
+            if (response.isSuccessful) {
+                Result.success(response.body()?.message ?: "Registrasi berhasil, silakan login")
+            } else {
+                val errMsg = parseErrorMessage(response.errorBody()?.string(), "Registrasi gagal")
                 Result.failure(Exception(errMsg))
             }
         } catch (e: Exception) {
@@ -31,12 +46,14 @@ class AuthRepository(
     }
 
     private fun parseErrorMessage(errorBody: String?, fallback: String): String {
+        if (errorBody.isNullOrBlank()) return fallback
         return try {
-            if (!errorBody.isNullOrBlank()) {
-                JSONObject(errorBody).optString("message", fallback)
-            } else fallback
+            val json = JSONObject(errorBody)
+            json.optString("message").ifBlank {
+                json.optString("error").ifBlank { errorBody }
+            }
         } catch (e: Exception) {
-            fallback
+            errorBody
         }
     }
 }

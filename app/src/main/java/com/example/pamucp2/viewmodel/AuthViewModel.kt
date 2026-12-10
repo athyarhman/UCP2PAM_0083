@@ -16,6 +16,9 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
     var isLoginSuccess by mutableStateOf(false)
         private set
 
+    var isRegisterSuccess by mutableStateOf(false)
+        private set
+
     fun login(email: String, password: String) {
         if (email.isBlank() || password.isBlank()) {
             errorMessage = "Username dan password wajib diisi"
@@ -32,6 +35,29 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
                 errorMessage = it.message
             }
         }
+    }
+
+    fun register(username: String, email: String, password: String) {
+        if (username.isBlank() || email.isBlank() || password.isBlank()) {
+            errorMessage = "Semua kolom wajib diisi"
+            return
+        }
+        viewModelScope.launch {
+            isLoading = true
+            errorMessage = null
+            val result = authRepository.register(username.trim(), email.trim(), password)
+            isLoading = false
+            result.onSuccess {
+                isRegisterSuccess = true
+            }.onFailure {
+                errorMessage = it.message
+            }
+        }
+    }
+
+    fun resetRegisterState() {
+        isRegisterSuccess = false
+        errorMessage = null
     }
 
     fun resetLoginState() {

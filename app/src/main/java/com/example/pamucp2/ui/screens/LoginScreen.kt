@@ -13,7 +13,8 @@ import com.example.pamucp2.viewmodel.AuthViewModel
 @Composable
 fun LoginScreen(
     authViewModel: AuthViewModel,
-    onLoginSuccess: () -> Unit
+    onLoginSuccess: () -> Unit,
+    onNavigateToRegister: () -> Unit
 ) {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -92,7 +93,16 @@ fun LoginScreen(
                     )
                 } else {
                     Text("Login")
+
                 }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            TextButton(onClick = {
+                authViewModel.resetLoginState()
+                onNavigateToRegister()
+            }) {
+                Text("Belum punya akun? Daftar sekarang")
             }
         }
     }
